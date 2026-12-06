@@ -50,10 +50,15 @@ def start(message):
     try:
         bot.send_message(
             message.chat.id,
-            "👋 Welcome!\n\n"
-            "❤️ ನಮಸ್ಕಾರ!\n"
-            "ನಿಮ್ಮ ಮೆಸೇಜ್ ಇಲ್ಲಿ ಕಳುಹಿಸಿ.\n"
-            "Admin ನಿಮಗೆ Reply ಮಾಡುತ್ತಾರೆ. ✅"
+            "✨ 𝐇𝐄𝐘 𝐅𝐑𝐈𝐄𝐍𝐃! ❤️\n\n"
+            "ಸ್ವಾಗತ ಗೆಳೆಯರೇ! 🤝\n\n"
+            "💬 ಗ್ರೂಪ್‌ಗೆ ಸಂಬಂಧಪಟ್ಟ ಯಾವುದೇ ವಿಷಯವಿದ್ದರೆ ಮೆಸೇಜ್ ಮಾಡಿ.\n\n"
+            "ನಿಮ್ಮ ಮೆಸೇಜ್ ನನಗೆ ತಲುಪುತ್ತದೆ. "
+            "ಗ್ರೂಪ್‌ಗೆ ಸಂಬಂಧಪಟ್ಟ ಮೆಸೇಜ್‌ಗಳಿಗೆ ಮಾತ್ರ Reply ನೀಡುತ್ತೇನೆ.\n\n"
+            "━━━━━━━━━━━━━━\n\n"
+            "🔥 Welcome to My Personal Inbox!\n\n"
+            "I will reply only to messages related to the group.\n\n"
+            "❤️ Thanks for reaching out!"
         )
         logging.info("START REPLY SENT")
     except Exception:
@@ -113,23 +118,11 @@ def receive_message(message):
 
         message_users[sent.message_id] = message.chat.id
 
-        bot.send_message(
-            message.chat.id,
-            "✅ ನಿಮ್ಮ ಮೆಸೇಜ್ Admin ಅವರಿಗೆ ತಲುಪಿದೆ."
-        )
-
+        # No acknowledgement message to the user
         logging.info("MESSAGE FORWARDED TO ADMIN")
 
     except Exception:
         logging.exception("MESSAGE SEND ERROR")
-
-        try:
-            bot.send_message(
-                message.chat.id,
-                "❌ ಮೆಸೇಜ್ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
-            )
-        except Exception:
-            logging.exception("ERROR SENDING FAILURE MESSAGE")
 
 
 # OTHER / UNSUPPORTED MESSAGES
