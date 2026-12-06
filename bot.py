@@ -23,12 +23,18 @@ logging.basicConfig(
 WEBHOOK_SECRET = hashlib.sha256(TOKEN.encode()).hexdigest()
 WEBHOOK_PATH = f"/telegram/{WEBHOOK_SECRET}"
 
-# BOT
-bot = telebot.TeleBot(TOKEN)
+# BOT - NON THREADED
+bot = telebot.TeleBot(TOKEN, threaded=False)
 app = Flask(__name__)
 
-# Message mapping
+# MESSAGE MAPPING
 message_users = {}
+
+CONTENT_TYPES = [
+    "text", "photo", "video", "document",
+    "audio", "voice", "sticker", "animation",
+    "video_note", "contact", "location"
+]
 
 
 @app.route("/")
@@ -37,9 +43,9 @@ def home():
 
 
 # START
-@bot.message_handler(commands=["start"])
+@bot.message_handler(commands=["start"], content_types=["text"])
 def start(message):
-    logging.info("START HANDLER: user_id=%s", message.chat.id)
+    logging.info("START HANDLER WORKING: %s", message.chat.id)
 
     try:
         bot.send_message(
@@ -57,15 +63,11 @@ def start(message):
 # ADMIN REPLY
 @bot.message_handler(
     func=lambda m: m.chat.id == ADMIN_ID,
-    content_types=[
-        "text", "photo", "video", "document",
-        "audio", "voice", "sticker", "animation",
-        "video_note", "contact", "location"
-    ]
+    content_types=CONTENT_TYPES
 )
 def admin_reply(message):
     if not message.reply_to_message:
-        logging.info("ADMIN MESSAGE: Not a reply")
+        logging.info("ADMIN MESSAGE IS NOT A REPLY")
         return
 
     user_id = message_users.get(
@@ -74,7 +76,7 @@ def admin_reply(message):
 
     if not user_id:
         bot.reply_to(message, "❌ User ಮಾಹಿತಿ ಸಿಗಲಿಲ್ಲ.")
-        logging.warning("ADMIN REPLY: User mapping missing")
+        logging.warning("ADMIN USER MAPPING NOT FOUND")
         return
 
     try:
@@ -84,7 +86,7 @@ def admin_reply(message):
             message_id=message.message_id
         )
         bot.reply_to(message, "✅ Reply ಕಳುಹಿಸಲಾಗಿದೆ.")
-        logging.info("ADMIN REPLY SENT: user_id=%s", user_id)
+        logging.info("ADMIN REPLY SENT TO USER: %s", user_id)
 
     except Exception:
         logging.exception("ADMIN REPLY ERROR")
@@ -94,17 +96,12 @@ def admin_reply(message):
 # RECEIVE USER MESSAGE
 @bot.message_handler(
     func=lambda m: m.chat.type == "private" and m.chat.id != ADMIN_ID,
-    content_types=[
-        "text", "photo", "video", "document",
-        "audio", "voice", "sticker", "animation",
-        "video_note", "contact", "location"
-    ]
+    content_types=CONTENT_TYPES
 )
 def receive_message(message):
     logging.info(
-        "USER MESSAGE RECEIVED: user_id=%s type=%s",
-        message.chat.id,
-        message.content_type
+        "USER MESSAGE HANDLER WORKING: %s",
+        message.chat.id
     )
 
     try:
@@ -121,10 +118,7 @@ def receive_message(message):
             "✅ ನಿಮ್ಮ ಮೆಸೇಜ್ Admin ಅವರಿಗೆ ತಲುಪಿದೆ."
         )
 
-        logging.info(
-            "MESSAGE FORWARDED TO ADMIN: user_id=%s",
-            message.chat.id
-        )
+        logging.info("MESSAGE FORWARDED TO ADMIN")
 
     except Exception:
         logging.exception("MESSAGE SEND ERROR")
@@ -136,6 +130,16 @@ def receive_message(message):
             )
         except Exception:
             logging.exception("ERROR SENDING FAILURE MESSAGE")
+
+
+# OTHER / UNSUPPORTED MESSAGES
+@bot.message_handler(func=lambda m: True, content_types=CONTENT_TYPES)
+def other_messages(message):
+    logging.info(
+        "UNHANDLED MESSAGE: chat_id=%s type=%s",
+        message.chat.id,
+        message.content_type
+    )
 
 
 # WEBHOOK
@@ -153,15 +157,9 @@ def telegram_webhook():
 
         logging.info("INCOMING UPDATE: %s", update.update_id)
 
-        if update.message:
-            logging.info(
-                "INCOMING MESSAGE: chat_id=%s text=%s",
-                update.message.chat.id,
-                update.message.text
-            )
-
         bot.process_new_updates([update])
 
+        logging.info("UPDATE HANDLING COMPLETED")
         return "OK", 200
 
     except Exception:
