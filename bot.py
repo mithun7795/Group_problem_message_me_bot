@@ -1,0 +1,72 @@
+
+import os
+import telebot
+
+TOKEN = os.getenv("BOT_TOKEN")
+ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
+
+if not TOKEN or not ADMIN_ID:
+    raise ValueError("BOT_TOKEN and ADMIN_ID are required")
+
+bot = telebot.TeleBot(TOKEN)
+message_users = {}
+
+@bot.message_handler(commands=["start"])
+def start(message):
+    bot.reply_to(
+        message,
+        "👋 Welcome!\n\n"
+        "❤️ ನಮಸ್ಕಾರ!\n"
+        "ನಿಮ್ಮ ಮೆಸೇಜ್ ಇಲ್ಲಿ ಕಳುಹಿಸಿ.\n"
+        "Admin ನಿಮಗೆ Reply ಮಾಡುತ್ತಾರೆ. ✅"
+    )
+
+@bot.message_handler(
+    func=lambda m: m.chat.id == ADMIN_ID
+)
+def admin_reply(message):
+    if not message.reply_to_message:
+        return
+
+    user_id = message_users.get(
+        message.reply_to_message.message_id
+    )
+
+    if not user_id:
+        bot.reply_to(message, "User ಮಾಹಿತಿ ಸಿಗಲಿಲ್ಲ.")
+        return
+
+    try:
+        bot.copy_message(
+            user_id,
+            ADMIN_ID,
+            message.message_id
+        )
+        bot.reply_to(message, "✅ Reply ಕಳುಹಿಸಲಾಗಿದೆ.")
+    except Exception:
+        bot.reply_to(message, "❌ Reply ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ.")
+
+@bot.message_handler(
+    func=lambda m: m.chat.type == "private",
+    content_types=[
+        "text", "photo", "video", "document",
+        "audio", "voice", "sticker", "animation"
+    ]
+)
+def receive_message(message):
+    if message.chat.id == ADMIN_ID:
+        return
+
+    try:
+        sent = bot.forward_message(
+            ADMIN_ID,
+            message.chat.id,
+            message.message_id
+        )
+        message_users[sent.message_id] = message.chat.id
+        bot.reply_to(message, "✅ ನಿಮ್ಮ ಮೆಸೇಜ್ Admin ಅವರಿಗೆ ತಲುಪಿದೆ.")
+    except Exception:
+        bot.reply_to(message, "❌ ಮೆಸೇಜ್ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ.")
+
+print("Bot is running...")
+bot.infinity_polling()
